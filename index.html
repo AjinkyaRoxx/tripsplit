@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TripSplit</title>
+<meta name="claude:search" content="A trip expense tracker and bill splitter for groups. Create multiple trips, reuse travelers across trips, split expenses equally, by shares, by percent or by exact amounts, and see simplified who-pays-whom settlements. Clean professional design with light and dark mode, similar to Splitwise.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TripSplit">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f5f8;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e6e8ef;--a:#4f46e5;--soft:#eef0ff;--pos:#059669;--neg:#dc2626;--sh:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0e14;--card:#141925;--ink:#e8ecf4;--mut:#8b95a8;--line:#222a3a;--a:#818cf8;--soft:#1e2340;--pos:#34d399;--neg:#f87171;--sh:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0e14;--card:#141925;--ink:#e8ecf4;--mut:#8b95a8;--line:#222a3a;--a:#818cf8;--soft:#1e2340;--pos:#34d399;--neg:#f87171;--sh:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;padding-bottom:120px;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+#app{max-width:560px;margin:0 auto;padding:8px 18px;animation:fd .22s ease}
+@keyframes fd{from{opacity:0;transform:translateY(6px)}}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .12s,background .15s,opacity .15s}
+button:active{transform:scale(.96)}
+.hd{display:flex;align-items:center;gap:8px;padding:14px 0 6px;min-height:64px}
+.hd h1{flex:1;margin:0;font-size:30px;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:0;background:var(--card);box-shadow:var(--sh);width:38px;height:38px;border-radius:12px;font-size:18px;display:grid;place-items:center;flex:none}
+.hero{border-radius:22px;padding:20px;color:#fff;background:linear-gradient(135deg,#4338ca,#7c3aed);box-shadow:0 12px 30px rgba(79,70,229,.28);margin:6px 0 16px}
+.hero small{opacity:.8;font-size:13px}.hero .big{font-size:38px;font-weight:700;letter-spacing:-1px;margin:2px 0 12px}
+.hero .st2{display:flex;gap:10px}.hero .st2 div{flex:1;background:rgba(255,255,255,.16);border-radius:14px;padding:9px 12px;font-size:12px}.hero .st2 b{display:block;font-size:16px}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:2px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;padding:8px 4px;border-radius:10px;font-size:14px;font-weight:600;color:var(--mut)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+h2{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:22px 4px 8px;font-weight:600}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);overflow:hidden}.pad{padding:14px}
+.row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+.row:active{background:var(--soft)}.row:last-child{border:0}
+.tile{width:42px;height:42px;border-radius:13px;background:var(--soft);display:grid;place-items:center;font-size:21px;flex:none}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.grow{flex:1;min-width:0}.grow b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow span{font-size:13px;color:var(--mut)}
+.amt{font-weight:650;font-variant-numeric:tabular-nums}.pos{color:var(--pos)}.neg{color:var(--neg)}
+.empty{text-align:center;padding:36px 22px;color:var(--mut)}.empty .e{font-size:40px;margin-bottom:6px}
+.btn{border:0;border-radius:14px;padding:13px 18px;font-weight:650;color:#fff;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 6px 16px rgba(79,70,229,.3)}
+.btn.ghost{background:var(--line);color:var(--ink);box-shadow:none}.btn.del{background:none;color:var(--neg);box-shadow:none}.btn.sm{padding:8px 14px;font-size:14px;border-radius:11px}
+.tabs{position:fixed;left:0;right:0;bottom:0;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;z-index:5}
+.tabs button{flex:1;max-width:130px;border:0;background:none;font-size:11px;font-weight:600;color:var(--mut);padding:6px;border-radius:12px}
+.tabs button i{display:block;font-style:normal;font-size:21px;margin-bottom:1px}.tabs button.on{color:var(--a)}
+.fab{position:fixed;right:20px;bottom:calc(78px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:18px;font-size:28px;padding:0;z-index:6;display:none}
+.bg{position:fixed;inset:0;background:rgba(5,8,15,.5);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.bg.show{display:flex;animation:fi .2s}@keyframes fi{from{opacity:0}}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px));animation:up .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(70px);opacity:0}}
+.sheet h3{margin:0 0 4px;font-size:20px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:16px 2px 6px;text-transform:uppercase;letter-spacing:.06em}
+input{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;outline:0;transition:border .15s}
+input:focus{border-color:var(--a)}
+.amtin{font-size:32px;font-weight:700;text-align:center;letter-spacing:-.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:14px}
+.chip.on{border-color:var(--a);background:var(--soft);color:var(--a);font-weight:650}
+.acts{display:flex;gap:10px;margin-top:20px}.acts .btn{flex:1}
+.sr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);opacity:.5;transition:opacity .15s}.sr:last-child{border:0}.sr.on{opacity:1}
+.sr .sv{font-size:13px;color:var(--mut);min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.ck{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:14px;color:#fff}.sr.on .ck{background:var(--a);border-color:var(--a)}
+.mini{width:74px;padding:8px 10px;text-align:right;font-size:15px}.u{font-size:13px;color:var(--mut);width:16px}
+.st{font-size:13px;font-weight:600;margin:10px 4px}.st.ok{color:var(--pos)}.st.bad{color:var(--neg)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;z-index:30;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.note{font-size:13px;color:var(--mut);line-height:1.5;margin:6px 2px}
+.pill{display:flex;gap:8px;align-items:center;background:var(--soft);color:var(--a);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin:4px 0 14px;cursor:pointer}
+.stack{display:flex}.stack .av{width:24px;height:24px;font-size:10px;margin-left:-6px;border:2px solid var(--card)}.stack .av:first-child{margin:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<button class="btn fab" id="fab" onclick="fab()" aria-label="Add">+</button>
+<nav class="tabs" id="tabs"></nav>
+<div class="bg" id="bg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9),today=()=>new Date().toISOString().slice(0,10);
+const CATS=['🍽️','🏨','🚕','🎟️','🛍️','✨'],COLS=['#4f46e5','#db2777','#059669','#d97706','#0891b2','#7c3aed','#dc2626','#475569'];
+const DCATS=[['🍽️','Food'],['🏨','Stay'],['🚕','Transport'],['🎟️','Activities'],['🛍️','Shopping'],['✨','Other']],CURS=['$','€','£','₹','¥','฿','A$','C$','CHF','₩','R$','AED'];
+const MODES={eq:'Equal',sh:'Shares',pc:'Percent',ex:'Exact',it:'Items'};
+let S=load();S.cats=S.cats||DCATS.map(c=>[...c]);let view='home',sub='exp',D,EID,TD,OK,SL=[];
+function load(){try{const r=localStorage.getItem('tripsplit2');if(r)return JSON.parse(r);
+ const o=localStorage.getItem('tripsplit');if(o){const v=JSON.parse(o);const m=v.people.map(p=>p.id);return{theme:'system',people:v.people,cur:null,trips:[{id:uid(),name:v.trip.name,emoji:v.trip.emoji,cur:v.trip.cur,members:m,exp:v.exp.map(e=>({id:e.id,title:e.title,amt:e.amt,cat:'✨',paid:e.paid,date:e.date,mode:'eq',parts:Object.fromEntries(e.split.map(i=>[i,1]))}))}]}}}catch(e){}
+ return{theme:'system',people:[],trips:[],cur:null}}
+function save(){S.ts=Date.now();push();try{localStorage.setItem('tripsplit2',JSON.stringify(S))}catch(e){toast('Could not save on this device')}}
+const T=()=>S.trips.find(t=>t.id===S.cur);
+const P=id=>S.people.find(p=>p.id===id)||{name:'?'};
+const av=id=>`<div class="av" style="background:${COLS[Math.max(0,S.people.findIndex(p=>p.id===id))%8]}">${esc((P(id).name[0]||'?').toUpperCase())}</div>`;
+const catI=c=>{const x=S.cats.find(k=>k[1]===c);return x?x[0]:c};
+const money=(n,c)=>(n<0?'-':'')+(c||(T()||{}).cur||'$')+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)}
+function theme(){const r=document.documentElement;S.theme==='system'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',S.theme)}
+function shares(e){if(e.mode==='it')return itShares(e);const o={},ks=Object.keys(e.parts).filter(k=>e.parts[k]>0),a=e.amt;
+ if(e.mode==='ex')ks.forEach(k=>o[k]=+e.parts[k]*(e.rate||1));
+ else if(e.mode==='pc')ks.forEach(k=>o[k]=a*e.parts[k]/100);
+ else{const t=ks.reduce((s,k)=>s+ +e.parts[k],0);ks.forEach(k=>o[k]=t?a*e.parts[k]/t:0)}return o}
+function balances(t){const n={};t.members.forEach(i=>n[i]=0);
+ t.exp.forEach(e=>{const s=shares(e);if(e.payers){for(const k in e.payers)n[k]=(n[k]||0)+e.payers[k]*(e.rate||1)}else n[e.paid]=(n[e.paid]||0)+e.amt;for(const k in s)n[k]=(n[k]||0)-s[k]});return n}
+function settle(t){const n=balances(t),d=[],c=[];
+ for(const k in n){const v=Math.round(n[k]*100)/100;if(v<-.009)d.push([k,-v]);else if(v>.009)c.push([k,v])}
+ d.sort((a,b)=>b[1]-a[1]);c.sort((a,b)=>b[1]-a[1]);const o=[];let i=0,j=0;
+ while(i<d.length&&j<c.length){const m=Math.min(d[i][1],c[j][1]);o.push([d[i][0],c[j][0],Math.round(m*100)/100]);d[i][1]-=m;c[j][1]-=m;if(d[i][1]<.01)i++;if(c[j][1]<.01)j++}return o}
+const spent=t=>t.exp.filter(e=>!e.pay).reduce((s,e)=>s+e.amt,0);
+function nav(v,id){view=v;if(id){S.cur=id;sub='exp'}const a=$('app');a.style.animation='none';a.offsetHeight;a.style.animation='';render();scrollTo(0,0)}
+function head(title,left,right){return`<div class="hd">${left||''}<h1>${title}</h1>${right||''}</div>`}
+function render(){const t=T();let h='';
+ if(view==='home'){
+  h=head('Trips')+`<div class="pill" onclick="nav('set')">🔒 Stored privately on this iPhone. Tap to see how to back up to iCloud.</div>`;
+  h+=S.trips.length?'<div class="card">'+S.trips.map(x=>`<div class="row" onclick="nav('trip','${x.id}')"><div class="tile">${esc(x.emoji)}</div><div class="grow"><b>${esc(x.name)}</b><span>${x.members.length} travelers · ${x.exp.length} entries</span></div><div class="amt">${money(spent(x),x.cur)}</div></div>`).join('')+'</div>':`<div class="card empty"><div class="e">🧳</div><p>Create your first trip to start splitting costs.</p><button class="btn" onclick="trip()">New trip</button></div>`;
+ }
+ if(view==='trip'&&t){
+  h=head(esc(t.name),`<button class="ib" onclick="nav('home')">‹</button>`,`<button class="ib" onclick="share()">↗</button><button class="ib" onclick="trip('${t.id}')">⋯</button>`)+
+  `<div class="hero"><small>${esc(t.emoji)} Total spent</small><div class="big">${money(spent(t))}</div><div class="st2"><div><b>${t.members.length}</b>travelers</div><div><b>${t.exp.filter(e=>!e.pay).length}</b>expenses</div><div><b>${t.members.length?money(spent(t)/t.members.length):money(0)}</b>avg each</div></div></div>
+  <div class="seg">${[['exp','Expenses'],['bal','Balances'],['ins','Insights'],['mem','People']].map(s=>`<button class="${sub===s[0]?'on':''}" onclick="sub='${s[0]}';render()">${s[1]}</button>`).join('')}</div>`;
+  if(sub==='exp')h+=searchUI(t);
+  if(sub==='exp')h+=t.exp.length?'<div class="card">'+[...t.exp].filter(fl).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>e.pay?`<div class="row" onclick="payRow('${e.id}')"><div class="tile">${e.carry?'🔁':e.adv?'💰':'✅'}</div><div class="grow"><b>${e.carry?esc(e.title):esc(P(e.paid).name)+' '+(e.adv?'advanced':'paid')+' '+esc(P(Object.keys(e.parts)[0]).name)}</b><span>${e.carry?'Carry-over · tap to undo':e.adv?'Advance to the fund':'Settlement'} · ${e.date.slice(5)}</span></div><div class="amt pos">${money(e.amt)}</div></div>`:`<div class="row" onclick="openExp('${e.id}')"><div class="tile">${catI(e.cat)}</div><div class="grow"><b>${esc(e.title)}</b><span>${esc(e.cat.length>2?e.cat+' · ':'')}${e.payers?Object.keys(e.payers).map(k=>esc(P(k).name)).join(' + '):esc(P(e.paid).name)} paid · ${MODES[e.mode]}${e.ocur&&e.ocur!==t.cur?' · '+money(e.oamt,e.ocur):''} · ${e.date.slice(5)}</span></div><div class="amt">${money(e.amt)}</div></div>`).join('')+'</div>':`<div class="card empty"><div class="e">🧾</div><p>${t.members.length<2?'Add at least two travelers to this trip first.':'No expenses yet. Tap + to add one.'}</p></div>`;
+  if(sub==='ins')h+=insights(t);
+  if(sub==='bal'){const n=balances(t);SL=settle(t);if(t.members.length>1)h+='<div class="acts" style="margin:0 0 8px"><button class="btn ghost" onclick="carry()">🔁 Bring in unsettled balances</button></div>';if(t.members.length>1)h+='<div class="acts" style="margin:0"><button class="btn ghost" onclick="adv()">💰 Add advance / fund</button></div><p class="note">Money given upfront to whoever pays for the group. It is credited to the giver in the balances.</p>';
+   h+=t.members.length?'<h2>Balances</h2><div class="card">'+t.members.map(i=>`<div class="row" style="cursor:default">${av(i)}<div class="grow"><b>${esc(P(i).name)}</b><span>${n[i]>.009?'is owed':n[i]<-.009?'owes':'settled up'}</span></div><div class="amt ${n[i]>.009?'pos':n[i]<-.009?'neg':''}">${money(Math.abs(n[i])<.01?0:Math.abs(n[i]))}</div></div>`).join('')+'</div>':'';
+   h+='<h2>Simplified payments</h2>'+(SL.length?'<div class="card">'+SL.map((x,i)=>`<div class="row" style="cursor:default">${av(x[0])}<div class="grow"><b>${esc(P(x[0]).name)} pays ${esc(P(x[1]).name)}</b><span>${money(x[2])}</span></div><button class="btn sm ghost" onclick="pay(${i})">Mark paid</button></div>`).join('')+'</div><p class="note">The fewest transfers needed so everyone ends up even.</p>':'<div class="card empty"><div class="e">🎉</div><p>Everyone is settled up.</p></div>');}
+  if(sub==='mem'){const bn=balances(t);h+=(t.members.length?'<div class="card">'+t.members.map(i=>`<div class="row" onclick="editP('${i}')">${av(i)}<div class="grow"><b>${esc(P(i).name)}</b><span>${bn[i]>.009?'is owed ':bn[i]<-.009?'owes ':'settled · '}${money(Math.abs(bn[i]||0))}</span></div><span style="color:var(--mut)">›</span></div>`).join('')+'</div>':'<div class="card empty"><div class="e">👥</div><p>No travelers assigned to this trip yet.</p></div>')+`
+   <div class="acts"><button class="btn" onclick="nav('people')">Assign travelers</button></div><p class="note">Only travelers assigned to this trip appear here. Open a traveler in the Travelers tab and tap their trips to assign them.</p>`}
+ }
+ if(view==='people'){h=head('Travelers')+(S.people.length?'<div class="card">'+S.people.map(p=>`<div class="row" onclick="editP('${p.id}')">${av(p.id)}<div class="grow"><b>${esc(p.name)}</b><span>${S.trips.filter(t=>t.members.includes(p.id)).length} trips</span></div><span style="color:var(--mut)">›</span></div>`).join('')+'</div>':'')+`<h2>Add traveler</h2><div class="card pad" style="display:flex;gap:8px"><input id="pn" placeholder="Name" maxlength="20" onkeydown="if(event.key==='Enter')addP()"><button class="btn" onclick="addP()">Add</button></div><p class="note">Create people once, then add them to any trip.</p>`}
+ if(view==='set'){let sz=0;try{sz=(localStorage.getItem('tripsplit2')||'').length/1024}catch(e){}
+  h=head('Settings')+`<h2>Appearance</h2><div class="seg">${[['system','Auto'],['light','Light'],['dark','Dark']].map(s=>`<button class="${S.theme===s[0]?'on':''}" onclick="S.theme='${s[0]}';save();theme();render()">${s[1]}</button>`).join('')}</div>
+  <h2>Expense categories</h2><div class="card">${S.cats.map((c,i)=>`<div class="row" style="cursor:default"><div class="tile">${c[0]}</div><div class="grow"><b>${esc(c[1])}</b></div><button class="btn sm del" onclick="S.cats.splice(${i},1);save();render()">Remove</button></div>`).join('')}<div class="row" style="cursor:default"><input id="ce" placeholder="😀" style="width:64px;text-align:center"><input id="cn" placeholder="New category" maxlength="16"><button class="btn sm" onclick="addCat()">Add</button></div></div>
+  ${ghCard()}${shCard()}
+  <h2>Add to Home Screen</h2><div class="card pad"><div class="note" style="margin-top:0">1. Open this page in Safari. 2. Tap Share, then Add to Home Screen, then Add. 3. The Home Screen icon keeps its own separate data, so back up first and Restore inside the new icon.</div></div>
+  <h2>Where is my data?</h2><div class="card pad"><div class="note" style="margin-top:0"><b>Storage location:</b> inside this web app’s browser storage on your iPhone, key “tripsplit2”. It is not a file, so it will not show up in the Files app. <b>On this device only.</b> It is saved in this app’s private storage on your iPhone (${sz.toFixed(1)} KB used). Nothing is sent to any server or Google Sheets, and it does not sync to iCloud by itself.</div>
+  <div class="note"><b>To keep it in iCloud Drive:</b> tap Back up → Save to Files → iCloud Drive → make a folder called TripSplit → Save. Find it later in Files › iCloud Drive › TripSplit. The backup is one .json database file. Restore lets you pick it from Files. <b>Details:</b> tap Back up, choose “Save to Files”, then iCloud Drive. Restore it later on any device.</div>
+  <div class="note">Last backup: ${S.last?new Date(S.last).toLocaleString():'never'}. Add this page to your Home Screen, and avoid clearing Safari website data.</div>
+  <div class="acts"><button class="btn" onclick="backup()">☁️ Back up</button><label class="btn ghost" style="margin:0;text-transform:none;letter-spacing:0;font-size:16px;text-align:center;color:var(--ink)">Restore<input type="file" accept=".json,application/json" hidden onchange="restore(this)"></label></div></div>
+  <div class="acts"><button class="btn del" onclick="cf(this,wipe)">Erase all data</button></div>`}
+ $('app').innerHTML=h;
+ $('tabs').innerHTML=[['home','🧳','Trips'],['people','👥','Travelers'],['set','⚙️','Settings']].map(x=>`<button class="${view===x[0]||(view==='trip'&&x[0]==='home')?'on':''}" onclick="nav('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('');
+ $('fab').style.display=view==='home'||(view==='trip'&&sub!=='mem'&&sub!=='ins')?'block':'none'}
+function fab(){view==='home'?trip():openExp()}
+function cf(b,f){if(b.dataset.c)return f();b.dataset.t=b.dataset.t||b.textContent;b.dataset.c=1;b.textContent='Tap again to confirm';setTimeout(()=>{b.dataset.c='';b.textContent=b.dataset.t},3000)}
+function sheet(h){$('sheet').innerHTML=h;$('bg').classList.add('show')}
+function shut(){$('bg').classList.remove('show')}
+$('bg').onclick=e=>{if(e.target.id==='bg')shut()};
+function sel(b){[...b.parentNode.children].forEach(c=>c.classList.remove('on'));b.classList.add('on')}
+function addP(inTrip){const i=$('pn'),v=i.value.trim();if(!v)return;const id=uid();S.people.push({id,name:v});if(inTrip)T().members.push(id);save();render();if(S.trips.length)editP(id);else $('pn').focus()}
+function mem(id){const t=T(),i=t.members.indexOf(id);if(i<0)t.members.push(id);else{if(t.exp.some(e=>e.paid===id||id in e.parts)){toast('They are part of existing expenses');return}t.members.splice(i,1)}save();render()}
+function editP(id){const p=P(id);window.p=p;sheet(`<h3>${esc(p.name)}</h3><label>Name</label><input id="en" value="${esc(p.name)}" maxlength="20">
+ <label>Assigned trips</label><div class="chips">${S.trips.map(t=>`<button class="chip ${t.members.includes(id)?'on':''}" onclick="asg('${id}','${t.id}',this)">${esc(t.emoji)} ${esc(t.name)}</button>`).join('')||'<span class="note">Create a trip first, then assign travelers.</span>'}</div><p class="note">Tap a trip to add or remove this traveler.</p>
+ <div class="acts"><button class="btn del" onclick="cf(this,()=>delP('${id}'))">Delete</button><button class="btn" onclick="p.name=$('en').value.trim()||p.name;save();shut();render()">Save</button></div>`)}
+function asg(pid,tid,b){const t=S.trips.find(x=>x.id===tid),i=t.members.indexOf(pid);if(i<0)t.members.push(pid);else{if(t.exp.some(e=>e.paid===pid||pid in e.parts||(e.payers&&pid in e.payers))){toast('They are part of expenses in this trip');return}t.members.splice(i,1)}b.classList.toggle('on');save()}
+function delP(id){if(S.trips.some(t=>t.exp.some(e=>e.paid===id||id in e.parts))){toast('They are part of expenses');return}S.trips.forEach(t=>t.members=t.members.filter(m=>m!==id));S.people=S.people.filter(p=>p.id!==id);save();shut();render()}
+function trip(id){const t=id&&S.trips.find(x=>x.id===id);TD=t?t:{name:'',emoji:'🌴',cur:'$',members:[],isNew:1};
+ sheet(`<h3>${t?'Trip settings':'New trip'}</h3><label>Name</label><input id="tn" placeholder="Summer in Lisbon" maxlength="28" value="${esc(TD.name)}" oninput="TD.name=this.value">
+ <label>Icon</label><div class="chips">${['🌴','🏔️','🏖️','🗼','🚐','⛺','🎡','🍜'].map(x=>`<button class="chip ${TD.emoji===x?'on':''}" onclick="TD.emoji='${x}';sel(this)">${x}</button>`).join('')}</div>
+ <label>Base currency</label><div class="chips">${['$','€','£','₹','¥','฿'].map(x=>`<button class="chip ${TD.cur===x?'on':''}" onclick="TD.cur='${x}';sel(this)">${x}</button>`).join('')}</div>
+ ${t?'':`<label>Travelers</label><div class="chips">${S.people.map(p=>`<button class="chip ${TD.members.includes(p.id)?'on':''}" onclick="tm('${p.id}',this)">${esc(p.name)}</button>`).join('')||'<span class="note">Add travelers later from the trip.</span>'}</div>`}
+ <div class="acts">${t?`<button class="btn del" onclick="cf(this,()=>{S.trips=S.trips.filter(x=>x.id==='${id}'?0:1);save();shut();nav('home')})">Delete</button>`:''}<button class="btn" onclick="saveTrip()">${t?'Done':'Create trip'}</button></div>`)}
+function tm(id,b){const m=TD.members,i=m.indexOf(id);i<0?m.push(id):m.splice(i,1);b.classList.toggle('on')}
+function saveTrip(){TD.name=TD.name.trim()||'My trip';if(TD.isNew){delete TD.isNew;TD.id=uid();TD.exp=[];S.trips.unshift(TD);S.cur=TD.id;view='trip';sub='exp'}save();shut();render()}
+function openExp(id){const t=T();if(t.members.length<2){toast('Add at least two travelers first');sub='mem';render();return}
+ const e=id&&t.exp.find(x=>x.id===id);EID=id||null;
+ D=e?{...e,amt:String(e.oamt??e.amt),cur:e.ocur||t.cur,rate:String(e.rate||1),multi:!!e.payers,payers:{...(e.payers||{})},parts:{...e.parts}}:{cur:t.cur,rate:'1',title:'',amt:'',cat:'🍽️',paid:t.members[0],date:today(),mode:'eq',parts:Object.fromEntries(t.members.map(i=>[i,1]))};
+ if(!e){D.cat=(S.cats[0]||[0,'Other'])[1];if(t.def&&Object.keys(t.def.parts).every(i=>t.members.includes(i))){D.mode=t.def.mode;D.parts={...t.def.parts}}}exSheet()}
+function exSheet(){const t=T();sheet(`<h3>${EID?'Edit expense':'New expense'}</h3><label>Amount</label><input class="amtin" id="ea" inputmode="decimal" placeholder="0.00" value="${D.amt}" oninput="D.amt=this.value;upd()"><div class="chips" style="margin-top:10px">${[...new Set([t.cur,...CURS])].map(c=>`<button class="chip ${D.cur===c?'on':''}" onclick="setCur('${c}',this)">${c}</button>`).join('')}</div><div id="rt" class="note"></div>
+ <label>Description</label><input placeholder="Dinner, taxi, tickets…" value="${esc(D.title)}" oninput="D.title=this.value">
+ <label>Category</label><div class="chips">${S.cats.map((c,i)=>`<button class="chip ${D.cat===c[1]||D.cat===c[0]?'on':''}" onclick="D.cat=S.cats[${i}][1];sel(this)">${c[0]} ${esc(c[1])}</button>`).join('')}<button class="chip" onclick="$('nc').style.display='flex'">＋ New</button></div><div id="nc" style="display:none;gap:8px;margin-top:10px"><input id="ce" placeholder="😀" style="width:64px;text-align:center"><input id="cn" placeholder="Category name" maxlength="16"><button class="btn sm" onclick="addCat()">Add</button></div>
+ <label>Paid by</label><div id="pb">${pbHTML()}</div>
+ <label>Date</label><input type="date" value="${D.date}" onchange="D.date=this.value||D.date"><label>Receipt</label><div id="rc">${rcHTML()}</div>
+ <label>Split</label><div class="seg" id="sg">${Object.entries(MODES).map(m=>`<button data-m="${m[0]}" class="${D.mode===m[0]?'on':''}" onclick="setMode('${m[0]}')">${m[1]}</button>`).join('')}</div>
+ <div class="card" id="sp">${spHTML()}</div><div class="st" id="st"></div><button class="chip" onclick="defSplit()">⭐ Use this split as trip default</button>
+ <div class="acts">${EID?`<button class="btn del" onclick="cf(this,()=>{T().exp=T().exp.filter(x=>x.id!=='${EID}');save();shut();render()})">Delete</button>`:''}<button class="btn" onclick="saveExp()">Save</button></div>`);rateUI();upd()}
+function setCur(c,b){const t=T();D.cur=c;sel(b);D.rate=c===t.cur?'1':String(t.rates&&t.rates[c]||'');$('pb').innerHTML=pbHTML();rateUI();$('sp').innerHTML=spHTML();upd()}
+function rateUI(){const t=T(),r=$('rt');r.innerHTML=D.cur===t.cur?'':`1 ${D.cur} = <input class="mini" style="width:100px" inputmode="decimal" placeholder="rate" value="${D.rate}" oninput="D.rate=this.value;upd()"> ${t.cur} <b id="cv"></b> <button class="chip" onclick="getRate()">Get live rate</button>`}
+function addCat(){const e=$('ce').value.trim()||'🏷️',n=$('cn').value.trim();if(!n)return;S.cats.push([e,n]);save();if($('bg').classList.contains('show')){D.cat=n;exSheet()}else render()}
+function spHTML(){const t=T(),c=D.cur;if(D.mode==='it')return itHTML(t);return t.members.map(i=>{const v=D.parts[i]||0;
+ const ctl=D.mode==='eq'?'<span class="ck">✓</span>':`<input class="mini" inputmode="decimal" value="${v||''}" placeholder="0" oninput="pv('${i}',this.value)"><span class="u">${D.mode==='pc'?'%':D.mode==='ex'?c:'×'}</span>`;
+ return`<div class="sr ${v>0?'on':''}" id="r_${i}" ${D.mode==='eq'?`onclick="tgm('${i}')"`:''}>${av(i)}<div class="grow"><b>${esc(P(i).name)}</b></div><span class="sv" id="sv_${i}"></span>${ctl}</div>`}).join('')}
+function pv(i,v){D.parts[i]=parseFloat(String(v).replace(',','.'))||0;upd()}
+function tgm(i){D.parts[i]=D.parts[i]>0?0:1;upd()}
+function setMode(m){if(m==='it'){D.mode='it';D.items=D.items||[{n:'',p:0,who:[...T().members]}];[...$('sg').children].forEach(b=>b.classList.toggle('on',b.dataset.m==='it'));$('sp').innerHTML=spHTML();upd();return}const t=T();let inc=t.members.filter(i=>D.parts[i]>0);if(!inc.length)inc=[...t.members];const n=inc.length,a=parseFloat(String(D.amt).replace(',','.'))||0,old=D.mode,p={};
+ inc.forEach(i=>p[i]=m==='pc'?+(100/n).toFixed(2):m==='ex'?+(a/n).toFixed(2):(m==='sh'&&old==='sh'?D.parts[i]:1));
+ D.parts=p;D.mode=m;[...$('sg').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('sp').innerHTML=spHTML();upd()}
+function upd(){const t=T(),a=parseFloat(String(D.amt).replace(',','.'))||0,rt=D.cur===t.cur?1:(parseFloat(String(D.rate).replace(',','.'))||0),sh=shares({amt:a*rt,mode:D.mode,parts:D.parts,rate:rt,oamt:a,items:D.items});
+ t.members.forEach(i=>{const e=$('sv_'+i),r=$('r_'+i);if(e)e.textContent=sh[i]?money(sh[i]):'–';if(r)r.classList.toggle('on',D.parts[i]>0)});
+ const vals=Object.values(D.parts),sum=vals.reduce((s,v)=>s+(+v||0),0),n=vals.filter(v=>v>0).length;let m,ok;
+ if(D.mode==='ex'){const r=a-sum;ok=Math.abs(r)<.02&&n>0;m=ok?'Adds up ✓':`${money(Math.abs(r),D.cur)} ${r>0?'left to assign':'over'}`}
+ else if(D.mode==='it'){const its=D.items||[],sm=its.reduce((s,i)=>s+(+i.p||0),0);ok=its.length>0&&its.every(i=>i.p>0&&i.who.length>0)&&sm<=a+.01;m=!its.length?'Add at least one item':!ok?(sm>a+.01?'Items add up to more than the total':'Each item needs a price and people'):a-sm>.005?'Tax / tip '+money(a-sm,D.cur)+' is shared in proportion':'Items add up ✓'}else if(D.mode==='pc'){const r=100-sum;ok=Math.abs(r)<.05&&n>0;m=ok?'100% ✓':`${Math.abs(r).toFixed(1)}% ${r>0?'left':'over'}`}
+ else{ok=n>0;m=n?`Split between ${n} ${n>1?'people':'person'}`:'Pick at least one person'}
+ if(D.multi){const ps=Object.values(D.payers).reduce((s,v)=>s+(+v||0),0),d=a-ps;if(Math.abs(d)>=.02){ok=false;m='Payments: '+money(Math.abs(d),D.cur)+(d>0?' not yet assigned to payers':' more than the total')}else if(ok)m+=' · payers add up ✓'}if(!rt){ok=false;m='Enter the exchange rate'}OK=ok;const cv=$('cv');if(cv)cv.textContent=rt&&a?'≈ '+money(a*rt):'';const s=$('st');s.textContent=m;s.className='st '+(ok?'ok':'bad')}
+function saveExp(){const t=T(),a=parseFloat(String(D.amt).replace(',','.'));if(!(a>0)){toast('Enter an amount');return}upd();if(!OK){toast('Fix the split first');return}
+ const parts={};for(const k in D.parts)if(D.parts[k]>0)parts[k]=D.parts[k];
+ const rt=D.cur===t.cur?1:parseFloat(String(D.rate).replace(',','.'));if(D.cur!==t.cur){t.rates=t.rates||{};t.rates[D.cur]=rt}const e={id:EID||uid(),title:D.title.trim()||'Expense',amt:Math.round(a*rt*100)/100,oamt:Math.round(a*100)/100,ocur:D.cur,rate:rt,cat:D.cat,paid:D.multi?Object.entries(D.payers).sort((a,b)=>b[1]-a[1])[0][0]:D.paid,payers:D.multi?Object.fromEntries(Object.entries(D.payers).filter(x=>x[1]>0)):undefined,date:D.date,mode:D.mode,parts:D.mode==='it'?Object.fromEntries(D.items.flatMap(i=>i.who).map(k=>[k,1])):parts,items:D.mode==='it'?D.items:undefined,img:D.img};
+ EID?t.exp=t.exp.map(x=>x.id===EID?e:x):t.exp.push(e);save();shut();render();toast('Saved')}
+function pay(i){const x=SL[i],t=T();t.exp.push({id:uid(),title:'Payment',amt:x[2],cat:'✅',paid:x[0],date:today(),mode:'ex',parts:{[x[1]]:x[2]},pay:true});save();render();toast('Payment recorded')}
+function payRow(id){sheet(`<h3>Settlement</h3><p class="note">Remove this recorded payment? Carry-overs are undone in both trips.</p><div class="acts"><button class="btn ghost" onclick="shut()">Keep</button><button class="btn del" onclick="rmPay('${id}')">Remove</button></div>`)}
+async function backup(){const j=JSON.stringify(S,null,1),nm='TripSplit-backup-'+today()+'.json',f=new File([j],nm,{type:'application/json'});const r=await dl(nm,new Blob([j],{type:'application/json'}));if(r===1){S.last=Date.now();S.lastName=nm;save();render();toast('Backup saved. Find it in Files');return}if(r===0)return;
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nm});S.last=Date.now();save();render();toast('Pick Save to Files, then iCloud Drive');return}}catch(e){if(e.name==='AbortError')return}toast('Saving files is not available in this view');return;
+ try{await navigator.clipboard.writeText(j);S.last=Date.now();save();render();toast('Backup copied. Paste it into Notes or Files')}catch(e){toast('Backup is not available here')}}
+function restore(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>applyR(r.result);r.readAsText(f)}
+function applyR(x){try{const d=JSON.parse(x);if(!d.trips||!d.people)throw 0;S=d;S.cats=S.cats||DCATS.map(c=>[...c]);save();theme();shut();view='home';render();toast('Restored')}catch(e){toast('That does not look like a backup')}}
+function bsheet(j){sheet(`<h3>Save your backup</h3><p class="note">This view cannot open the iOS share sheet, so copy the backup text and paste it into the Notes app (it syncs with iCloud) or a text file in Files. To restore, clear the box, paste your backup, and tap Restore.</p><textarea id="bt" style="width:100%;height:170px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px;font:12px monospace">${esc(j)}</textarea><div class="acts"><button class="btn ghost" onclick="applyR($('bt').value)">Restore</button><button class="btn" onclick="copyB()">Copy backup</button></div>`)}
+async function copyB(){try{await navigator.clipboard.writeText($('bt').value);S.last=Date.now();save();toast('Copied. Paste it into Notes')}catch(e){$('bt').select();toast('Select all, then copy')}}
+function wipe(){S={theme:S.theme,people:[],trips:[],cur:null};save();nav('home')}
+async function dl(name,blob){try{const d=window.claude&&await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return 1}}catch(e){return e&&e.code==='declined'?0:-1}
+ try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 1}}catch(e){if(e&&e.name==='AbortError')return 0}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();return 1}catch(e){return -1}}
+function adv(){const t=T();window.AD={from:t.members[0],to:t.members[1],amt:'',date:today()};advSheet()}
+function advSheet(){const t=T(),ch=k=>t.members.map(i=>`<button class="chip ${AD[k]===i?'on':''}" onclick="AD.${k}='${i}';sel(this)">${esc(P(i).name)}</button>`).join('');sheet(`<h3>Add advance</h3><p class="note">Someone hands money upfront to the traveler who pays for the group. It is credited to the giver, so they owe less (or get refunded) at settle-up.</p><label>Amount (${t.cur})</label><input class="amtin" inputmode="decimal" placeholder="0.00" value="${AD.amt}" oninput="AD.amt=this.value"><label>Given by</label><div class="chips">${ch('from')}</div><label>Held by (pays for the group)</label><div class="chips">${ch('to')}</div><div class="acts"><button class="btn" onclick="saveAdv()">Save advance</button></div>`)}
+function saveAdv(){const t=T(),a=Math.round(parseFloat(String(AD.amt).replace(',','.'))*100)/100;if(!(a>0)){toast('Enter an amount');return}if(AD.from===AD.to){toast('Giver and holder must differ');return}t.exp.push({id:uid(),title:'Advance',amt:a,cat:'💰',paid:AD.from,date:AD.date,mode:'ex',parts:{[AD.to]:a},pay:true,adv:true});save();shut();render();toast('Advance recorded')}
+async function shareImg(){const t=T(),r=await dl(t.name.replace(/[^\w]+/g,'-')+'-summary.png',SB);if(r===-1)shareI()}
+async function sharePDF(){const t=T(),J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('PDF tool did not load');return}
+ const PG=1527,H=paint(document.createElement('canvas'),t,0,PG),n=Math.ceil(H/PG),cv=document.createElement('canvas');paint(cv,t,n*PG,PG);
+ const pdf=new J({unit:'mm',format:'a4'}),s=document.createElement('canvas');s.width=1080;s.height=PG;
+ for(let i=0;i<n;i++){const x=s.getContext('2d');x.clearRect(0,0,1080,PG);x.drawImage(cv,0,i*PG,1080,PG,0,0,1080,PG);if(i)pdf.addPage();pdf.addImage(s.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297)}
+ const r=await dl(t.name.replace(/[^\w]+/g,'-')+'-summary.pdf',pdf.output('blob'));if(r===-1)toast('Saving files is not available in this view')}
+var Q='',CF='',CL=null,CT=0,CS='off';
+const CC={'$':'USD','€':'EUR','£':'GBP','₹':'INR','¥':'JPY','฿':'THB','A$':'AUD','C$':'CAD','CHF':'CHF','₩':'KRW','R$':'BRL','AED':'AED'};
+const fl=e=>(!CF||e.cat===CF)&&(!Q||(e.title+' '+P(e.paid).name+' '+e.cat).toLowerCase().includes(Q.toLowerCase()));
+function push(now){if(!CL&&!GH.t.id&&!SH.t.url)return;clearTimeout(push.t);push.t=setTimeout(async()=>{const ts=S.ts||Date.now(),j=JSON.stringify(S,(k,v)=>k==='img'?undefined:v);try{if(CL)await CL.set({json:j,ts});if(GH.t.id){await ghf('/gists/'+GH.t.id,{method:'PATCH',body:JSON.stringify({files:{'tripsplit.json':{content:j}}})});GH.set({...GH.t,ts})}if(SH.t.url){await shPost(j,ts);SH.set({...SH.t,ts})}CS='on';CT=Date.now();if(now)toast('Synced')}catch(e){CS='err';if(now)toast('Sync failed')}if(view==='set')render()},now?0:1500)}
+async function cloudInit(){try{const u=window.claude&&await claude.use('user'),d=window.claude&&await claude.use('db');if(!u||!d)return;CL=d.doc('data/users/'+await u.id()+'/state');CS='on';const s=await CL.get();if(s.exists&&!s.metadata.fromCache){const c=JSON.parse(s.data().json);if(c.trips&&((!S.trips.length&&!S.people.length)||(c.ts||0)>(S.ts||0)+1000)){window.CB=c;sheet(`<h3>Cloud backup found</h3><p class="note">A backup from ${new Date(c.ts||0).toLocaleString()} has ${c.trips.length} trips. Restore it on this device?</p><div class="acts"><button class="btn ghost" onclick="shut();push()">Keep this device</button><button class="btn" onclick="applyR(JSON.stringify(CB))">Restore</button></div>`)}else push()}else if(!s.exists&&(S.trips.length||S.people.length))push();render()}catch(e){CS='err'}}
+function itShares(e){const o={},it=e.items||[],tot=+(e.oamt??e.amt)||0,r=e.rate||1;let sum=0;it.forEach(i=>{const w=i.who||[],p=+i.p||0;sum+=p;w.forEach(k=>o[k]=(o[k]||0)+p/(w.length||1))});const ex=Math.max(0,tot-sum);for(const k in o)o[k]=(o[k]+(sum?ex*o[k]/sum:0))*r;return o}
+function itHTML(t){D.items=D.items||[];return D.items.map((it,n)=>`<div class="sr on" style="flex-wrap:wrap"><input style="flex:1;min-width:90px" placeholder="Item" value="${esc(it.n||'')}" oninput="D.items[${n}].n=this.value"><input class="mini" inputmode="decimal" placeholder="0.00" value="${it.p||''}" oninput="D.items[${n}].p=parseFloat(this.value.replace(',','.'))||0;upd()"><button class="btn sm del" onclick="D.items.splice(${n},1);$('sp').innerHTML=spHTML();upd()">✕</button><div class="chips" style="width:100%;margin-top:6px">${t.members.map(i=>`<button class="chip ${it.who.includes(i)?'on':''}" onclick="itw(${n},'${i}',this)">${esc(P(i).name)}</button>`).join('')}</div></div>`).join('')+`<div class="sr on"><button class="btn sm ghost" onclick="D.items.push({n:'',p:0,who:[...T().members]});$('sp').innerHTML=spHTML();upd()">＋ Add item</button></div>`}
+function itw(n,i,b){const w=D.items[n].who,k=w.indexOf(i);k<0?w.push(i):w.splice(k,1);b.classList.toggle('on');upd()}
+function rcHTML(){return D.img?`<img src="${D.img}" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px"><div class="acts" style="margin-top:8px"><button class="btn sm del" onclick="D.img=null;$('rc').innerHTML=rcHTML()">Remove receipt</button></div>`:`<label class="btn ghost sm" style="display:inline-block;margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)">📷 Add receipt photo<input type="file" accept="image/*" hidden onchange="rcPick(this)"></label>`}
+function rcPick(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.img=c.toDataURL('image/jpeg',.6);$('rc').innerHTML=rcHTML()};im.src=r.result};r.readAsDataURL(f)}
+function defSplit(){if(D.mode==='ex'||D.mode==='it'){toast('Pick Equal, Shares or Percent first');return}T().def={mode:D.mode,parts:{...D.parts}};save();toast('Default split saved for this trip')}
+async function getRate(){const t=T();try{const s=await claude.use('sample');if(!s){toast('Live rates are not available here');return}toast('Looking up the rate…');const r=await s('Current exchange rate: how many '+(CC[t.cur]||t.cur)+' equal 1 '+(CC[D.cur]||D.cur)+'? Reply with only the number.',{webSearch:true});const m=String(r.text).replace(/,/g,'').match(/\d+(\.\d+)?/);if(m){D.rate=m[0];rateUI();upd();toast('Rate set. Compare it with your bank')}else toast('Could not read the rate')}catch(e){toast('Rate lookup was declined or failed')}}
+function searchUI(t){if(t.exp.length<4)return'';const cs=[...new Set(t.exp.filter(e=>!e.pay).map(e=>e.cat))];return`<input id="qs" type="search" placeholder="Search expenses" value="${esc(Q)}" oninput="Q=this.value;render();const i=$('qs');i.focus();i.setSelectionRange(Q.length,Q.length)" style="margin-bottom:10px"><div class="chips" style="margin-bottom:12px"><button class="chip ${CF?'':'on'}" onclick="CF='';render()">All</button>${cs.map(c=>`<button class="chip ${CF===c?'on':''}" data-c="${esc(c)}" onclick="CF=this.dataset.c;render()">${catI(c)} ${esc(c.length>2?c:'')}</button>`).join('')}</div>`}
+function insights(t){const ex=t.exp.filter(e=>!e.pay);if(!ex.length)return'<div class="card empty"><div class="e">📊</div><p>Add expenses to see insights.</p></div>';
+ const bar=(l,v,mx)=>`<div style="margin:10px 14px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${l}</span><b>${money(v)}</b></div><div style="height:8px;border-radius:4px;background:var(--line);margin-top:5px"><div style="height:100%;width:${Math.max(2,v/mx*100)}%;border-radius:4px;background:var(--a)"></div></div></div>`;
+ const cat={},day={},paid={},own={};ex.forEach(e=>{cat[e.cat]=(cat[e.cat]||0)+e.amt;day[e.date]=(day[e.date]||0)+e.amt;e.payers?Object.keys(e.payers).forEach(k=>paid[k]=(paid[k]||0)+e.payers[k]*(e.rate||1)):paid[e.paid]=(paid[e.paid]||0)+e.amt;const s=shares(e);for(const k in s)own[k]=(own[k]||0)+s[k]});
+ const mk=(o,f)=>{const a=Object.entries(o).sort((x,y)=>y[1]-x[1]),mx=a[0][1]||1;return'<div class="card" style="padding:6px 0">'+a.map(x=>bar(f(x[0]),x[1],mx)).join('')+'</div>'};
+ const days=Object.entries(day).sort(),dm=Math.max(...days.map(d=>d[1]));
+ return'<h2>By category</h2>'+mk(cat,k=>catI(k)+' '+esc(k.length>2?k:''))+'<h2>Who paid</h2>'+mk(paid,k=>esc(P(k).name))+'<h2>Each person’s share of costs</h2>'+mk(own,k=>esc(P(k).name))+'<h2>By day</h2><div class="card pad"><div style="display:flex;align-items:flex-end;gap:6px;height:130px;overflow-x:auto">'+days.map(d=>`<div style="flex:1;min-width:26px;text-align:center;font-size:10px;color:var(--mut)"><div style="height:${Math.max(4,d[1]/dm*100)}px;background:linear-gradient(var(--a),#7c3aed);border-radius:6px 6px 2px 2px"></div>${d[0].slice(8)}</div>`).join('')+'</div><p class="note">Day of month. The tallest bar is your biggest day ('+money(dm)+').</p></div>'}
+async function shareCSV(){const t=T(),q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"',L=[['Date','Title','Category','Paid by','Total ('+t.cur+')','Original amount','Currency','Rate','Split',...t.members.map(i=>P(i).name+' share')].map(q).join(',')];
+ t.exp.filter(e=>!e.pay).forEach(e=>{const s=shares(e);L.push([e.date,e.title,e.cat,e.payers?Object.keys(e.payers).map(k=>P(k).name+' '+e.payers[k]).join(' + '):P(e.paid).name,e.amt,e.oamt==null?e.amt:e.oamt,e.ocur||t.cur,e.rate||1,MODES[e.mode],...t.members.map(i=>(s[i]||0).toFixed(2))].map(q).join(','))});
+ const r=await dl(t.name.replace(/[^\w]+/g,'-')+'-expenses.csv',new Blob([L.join('\r\n')],{type:'text/csv'}));if(r===-1)toast('Saving files is not available in this view')}
+function pbHTML(){const t=T();if(!D.multi)return`<div class="chips">${t.members.map(i=>`<button class="chip ${D.paid===i?'on':''}" onclick="D.paid='${i}';sel(this)">${esc(P(i).name)}</button>`).join('')}<button class="chip" onclick="D.multi=1;D.payers=D.payers||{};$('pb').innerHTML=pbHTML();upd()">＋ Multiple payers</button></div>`;
+ return`<div class="card">${t.members.map(i=>`<div class="sr on">${av(i)}<div class="grow"><b>${esc(P(i).name)}</b></div><input class="mini" inputmode="decimal" placeholder="0" value="${D.payers[i]||''}" oninput="D.payers['${i}']=parseFloat(this.value.replace(',','.'))||0;upd()"><span class="u">${esc(D.cur)}</span></div>`).join('')}</div><button class="chip" style="margin-top:8px" onclick="D.multi=0;$('pb').innerHTML=pbHTML();upd()">One payer only</button>`}
+const GH={get t(){try{return JSON.parse(localStorage.getItem('tripsplit_gh')||'{}')}catch(e){return{}}},set(o){try{localStorage.setItem('tripsplit_gh',JSON.stringify(o))}catch(e){}}};
+async function ghf(path,opt){const r=await fetch('https://api.github.com'+path,{...(opt||{}),headers:{Authorization:'Bearer '+GH.t.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});if(!r.ok)throw new Error(r.status);return r.json()}
+function adopt(R){const m={};S.trips.forEach(t=>t.exp.forEach(e=>{if(e.img)m[e.id]=e.img}));R.trips.forEach(t=>t.exp.forEach(e=>{if(m[e.id]&&!e.img)e.img=m[e.id]}));S=R;S.cats=S.cats||DCATS.map(c=>[...c]);try{localStorage.setItem('tripsplit2',JSON.stringify(S))}catch(e){}GH.set({...GH.t,ts:S.ts||0});if(SH.t.url)SH.set({...SH.t,ts:S.ts||0});theme();if(!T())S.cur=S.trips[0]?S.trips[0].id:null;if(view==='trip'&&!T())view='home';render()}
+async function ghPull(first){const g=GH.t;if(!g.id||ghPull.b||$('bg').classList.contains('show'))return;ghPull.b=1;try{const r=await ghf('/gists/'+g.id),f=r.files['tripsplit.json'];if(!f)return;let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url)).text();const R=JSON.parse(c);
+ if((R.ts||0)>(g.ts||0)){if((!first&&(S.ts||0)<=(g.ts||0))||(!S.trips.length&&!S.people.length)){adopt(R);toast('Updated from cloud')}else{window.CB=R;sheet(`<h3>Sync conflict</h3><p class="note">The cloud copy (${new Date(R.ts||0).toLocaleString()}) differs from this device. Which one do you want to keep?</p><div class="acts"><button class="btn ghost" onclick="shut();save()">This device</button><button class="btn" onclick="shut();adopt(CB)">Cloud copy</button></div>`)}}
+ else if((S.ts||0)>(g.ts||0))push();CS='on'}catch(e){CS='err'}finally{ghPull.b=0}}
+async function ghOn(){const tk=$('gt').value.trim();if(!tk)return;GH.set({token:tk});try{const l=await ghf('/gists?per_page=100');let g=l.find(x=>x.files&&x.files['tripsplit.json']);
+ if(!g){g=await ghf('/gists',{method:'POST',body:JSON.stringify({description:'TripSplit sync',public:false,files:{'tripsplit.json':{content:JSON.stringify(S,(k,v)=>k==='img'?undefined:v)}}})});GH.set({token:tk,id:g.id,ts:S.ts||0});CS='on';CT=Date.now();toast('Connected. Sync is on');render();return}
+ GH.set({token:tk,id:g.id,ts:0});await ghPull(true);toast('Connected. Sync is on');render()}catch(e){GH.set({});toast('Could not connect. The token needs the gist scope')}}
+function ghOff(){GH.set({});CS='off';render();toast('Sync turned off')}
+function ghCard(){const g=GH.t;return'<h2>Auto-sync (GitHub)</h2><div class="card pad">'+(g.id?`<div class="note" style="margin-top:0"><b>On.</b> Every change is saved to a private Gist in your GitHub account${CT?' (last sync '+new Date(CT).toLocaleTimeString()+')':''}. Connect another device with the same token to get your data there.${CS==='err'?' <b style="color:var(--neg)">Last sync failed. Check your connection or token.</b>':''}</div><div class="acts"><button class="btn ghost" onclick="push(1)">Sync now</button><button class="btn del" onclick="ghOff()">Disconnect</button></div>`:`<div class="note" style="margin-top:0">Saves every change automatically to a <b>private Gist</b> in your GitHub account and loads it on your other devices. On GitHub: Settings, Developer settings, Personal access tokens (classic), then create a token with only the <b>gist</b> scope. The token stays on this device.</div><input id="gt" type="password" placeholder="ghp_…" autocomplete="off" style="margin-top:8px"><div class="acts"><button class="btn" onclick="ghOn()">Connect</button></div>`)+'</div>'}
+const SH={get t(){let o={};try{o=JSON.parse(localStorage.getItem('tripsplit_sh')||'{}')}catch(e){}return window.SHEET&&window.SHEET.url?{...o,url:window.SHEET.url,key:window.SHEET.key}:o},set(o){try{localStorage.setItem('tripsplit_sh',JSON.stringify(o))}catch(e){}}};
+async function shGet(){const g=SH.t,r=await fetch(g.url+(g.url.includes('?')?'&':'?')+'action=load&key='+encodeURIComponent(g.key)),j=await r.json();if(!j.ok)throw new Error(j.error||'failed');return j}
+async function shPost(j,ts){const g=SH.t,r=await fetch(g.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'{"key":'+JSON.stringify(g.key)+',"ts":'+ts+',"data":'+j+'}'}),o=await r.json();if(!o.ok)throw new Error(o.error||'failed')}
+async function shPull(first){const g=SH.t;if(!g.url||shPull.b||$('bg').classList.contains('show'))return;shPull.b=1;try{const j=await shGet();
+ if(!j.data){if(S.trips.length||S.people.length)push();CS='on';return}
+ const R=j.data;if((R.ts||0)>(g.ts||0)){if((!first&&(S.ts||0)<=(g.ts||0))||(!S.trips.length&&!S.people.length)){adopt(R);toast('Updated from Google Sheet')}else{window.CB=R;sheet(`<h3>Sync conflict</h3><p class="note">The sheet copy (${new Date(R.ts||0).toLocaleString()}) differs from this device. Which one do you want to keep?</p><div class="acts"><button class="btn ghost" onclick="shut();save()">This device</button><button class="btn" onclick="shut();adopt(CB)">Sheet copy</button></div>`)}}
+ else if((S.ts||0)>(g.ts||0))push();CS='on'}catch(e){CS='err'}finally{shPull.b=0}}
+async function shOn(){const u=$('su').value.trim(),k=$('sk').value.trim();if(!u||!k)return;SH.set({url:u,key:k,ts:0});try{const j=await shGet();if(!j.data){SH.set({url:u,key:k,ts:S.ts||0});push(1)}else await shPull(true);CS='on';toast('Connected to your Google Sheet');render()}catch(e){SH.set({});toast('Could not connect. Check the URL and key')}}
+function shOff(){SH.set({});render();toast('Sheet backup turned off')}
+function shCard(){const g=SH.t;return'<h2>Google Sheet backup</h2><div class="card pad">'+(g.url?`<div class="note" style="margin-top:0"><b>On.</b> Every change is also saved to your Google Sheet (tabs: Backup, Trips, Expenses, Balances).${CS==='err'?' <b style="color:var(--neg)">Last sync failed. Check your connection.</b>':''}</div><div class="acts"><button class="btn ghost" onclick="push(1)">Sync now</button>${window.SHEET?'':'<button class="btn del" onclick="shOff()">Disconnect</button>'}</div>`:`<div class="note" style="margin-top:0">Paste the web app URL and sync key from your Apps Script deployment (steps are at the top of Code.gs).</div><input id="su" placeholder="https://script.google.com/macros/s/…/exec" style="margin-top:8px"><input id="sk" type="password" placeholder="Sync key" autocomplete="off" style="margin-top:8px"><div class="acts"><button class="btn" onclick="shOn()">Connect</button></div>`)+'</div>'}
+var CO=[];
+function carry(){const t=T();CO=[];S.trips.forEach(o=>{if(o.id===t.id)return;const tr=settle(o).filter(x=>t.members.includes(x[0])&&t.members.includes(x[1]));if(tr.length)CO.push({o,tr,on:true,rate:'1'})});
+ if(!CO.length){toast('No unsettled balances from other trips for these travelers');return}carrySheet()}
+function carrySheet(){const t=T();sheet('<h3>Bring in unsettled balances</h3><p class="note">Unpaid debts from earlier trips are added here as opening balances and marked settled in the old trip. Only travelers who are on both trips are included.</p>'+CO.map((c,i)=>`<div class="card pad" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px"><div class="grow"><b>${esc(c.o.emoji)} ${esc(c.o.name)}</b></div><button class="chip ${c.on?'on':''}" onclick="CO[${i}].on=!CO[${i}].on;carrySheet()">${c.on?'Included':'Skipped'}</button></div>${c.tr.map(x=>`<div class="note">${esc(P(x[0]).name)} owes ${esc(P(x[1]).name)} <b>${money(x[2],c.o.cur)}</b>${c.o.cur!==t.cur?' = '+money(x[2]*(parseFloat(String(c.rate).replace(',','.'))||0),t.cur):''}</div>`).join('')}${c.o.cur!==t.cur?`<div class="note">1 ${esc(c.o.cur)} = <input class="mini" style="width:90px" inputmode="decimal" value="${c.rate}" oninput="CO[${i}].rate=this.value"> ${esc(t.cur)}</div>`:''}</div>`).join('')+'<div class="acts"><button class="btn" onclick="carryGo()">Bring in selected</button></div>')}
+function carryGo(){const t=T();let n=0;
+ for(const c of CO)if(c.on&&c.o.cur!==t.cur&&!(parseFloat(String(c.rate).replace(',','.'))>0)){toast('Enter the exchange rate for '+c.o.name);return}
+ CO.forEach(c=>{if(!c.on)return;const r=c.o.cur===t.cur?1:parseFloat(String(c.rate).replace(',','.'));
+  c.tr.forEach(x=>{const a=Math.round(x[2]*100)/100,b=Math.round(a*r*100)/100,lk=uid(),d=P(x[0]).name,cr=P(x[1]).name;
+   t.exp.push({id:uid(),lk,title:'Carried over from '+c.o.name+': '+d+' owes '+cr,amt:b,cat:'\ud83d\udd01',paid:x[1],date:today(),mode:'ex',parts:{[x[0]]:b},pay:true,carry:true});
+   c.o.exp.push({id:uid(),lk,title:'Moved to '+t.name+': '+d+' pays '+cr,amt:a,cat:'\ud83d\udd01',paid:x[0],date:today(),mode:'ex',parts:{[x[1]]:a},pay:true,carry:true});n++})});
+ shut();if(n){save();render();toast(n+(n>1?' balances':' balance')+' brought in')}}
+function rmPay(id){const e=T().exp.find(x=>x.id===id);if(e&&e.lk)S.trips.forEach(t=>t.exp=t.exp.filter(x=>x.lk!==e.lk));else T().exp=T().exp.filter(x=>x.id!==id);save();shut();render()}
+function sums(t){const n=balances(t),c={};t.exp.filter(e=>!e.pay).forEach(e=>c[e.cat]=(c[e.cat]||0)+e.amt);return{n,c}}
+function sumText(){const t=T(),n=balances(t),L=[t.emoji+' '+t.name,'Total: '+money(spent(t))+' · '+t.members.length+' travelers','','Balances'];
+ t.members.forEach(i=>L.push('• '+P(i).name+': '+(n[i]>.009?'gets back ':n[i]<-.009?'owes ':'settled ')+money(Math.abs(n[i]))));L.push('','Settle up');
+ const sl=settle(t);sl.length?sl.forEach(z=>L.push('• '+P(z[0]).name+' → '+P(z[1]).name+': '+money(z[2]))):L.push('• All settled 🎉');L.push('','Expenses');
+ t.exp.filter(e=>!e.pay).forEach(e=>{const s=shares(e);L.push(catI(e.cat)+' '+e.title+' '+money(e.amt)+' (paid by '+(e.payers?Object.keys(e.payers).map(k=>P(k).name).join(' + '):P(e.paid).name)+')','   '+Object.keys(s).map(k=>P(k).name+' '+money(s[k])).join(', '))});return L.join('\n')}
+function paint(c,t,h,PG){const W=1080,M=64;c.width=W;c.height=h||2000;const x=c.getContext('2d'),F='-apple-system,Helvetica,Arial,sans-serif',{n,c:cats}=sums(t);let y=0;
+ const tx=(s,px,xx,yy,col,wt,al)=>{x.font=(wt||500)+' '+px+'px '+F;x.fillStyle=col;x.textAlign=al||'left';x.fillText(s,xx,yy)};
+ const fit=(s,px,w)=>{x.font='500 '+px+'px '+F;while(s.length>1&&x.measureText(s).width>w)s=s.slice(0,-2)+'…';return s};
+ const wrap=(s,px,w)=>{x.font='500 '+px+'px '+F;const o=[];let l='';s.split(' ').forEach(wd=>{const k=l?l+' '+wd:wd;if(x.measureText(k).width>w&&l){o.push(l);l=wd}else l=k});o.push(l);return o};
+ const rr=(a,b,w,hh,r,col)=>{x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(a,b,w,hh,r):x.rect(a,b,w,hh);x.fill()};
+ x.fillStyle='#f4f5f8';x.fillRect(0,0,W,c.height);
+ const g=x.createLinearGradient(0,0,W,400);g.addColorStop(0,'#4338ca');g.addColorStop(1,'#7c3aed');x.fillStyle=g;x.fillRect(0,0,W,400);
+ tx(t.emoji+' '+fit(t.name,56,W-2*M-80),56,M,100,'#fff',700);tx('TOTAL SPENT',24,M,172,'rgba(255,255,255,.75)',600);tx(money(spent(t)),100,M,268,'#fff',700);
+ const ds=t.exp.map(e=>e.date).sort();tx(t.members.length+' travelers · '+t.exp.filter(e=>!e.pay).length+' expenses'+(ds.length?' · '+ds[0]+' → '+ds[ds.length-1]:''),26,M,340,'rgba(255,255,255,.88)');
+ y=444;const need=hh=>{if(PG){const b=Math.floor(y/PG);if(Math.floor((y+hh-1)/PG)>b)y=(b+1)*PG+40}},head=s=>{tx(s.toUpperCase(),22,M+4,y+18,'#64748b',700);y+=46},box=hh=>rr(M,y,W-2*M,hh,28,'#fff');
+ const ce=Object.entries(cats).sort((a,b)=>b[1]-a[1]),tot=spent(t)||1;
+ if(ce.length){need(ce.length*84+70);head('By category');box(ce.length*84+24);let yy=y+12;ce.forEach(k=>{tx(catI(k[0])+' '+fit(k[0],30,500),30,M+30,yy+46,'#0f172a',600);tx(money(k[1]),30,W-M-30,yy+46,'#0f172a',700,'right');rr(M+30,yy+58,W-2*M-60,12,6,'#e8eaf2');rr(M+30,yy+58,Math.max(12,(W-2*M-60)*k[1]/tot),12,6,'#4f46e5');yy+=84});y+=ce.length*84+58}
+ need(t.members.length*76+70);head('Balances');box(t.members.length*76+24);{let yy=y+12;t.members.forEach(i=>{const v=n[i]||0,z=Math.abs(v)<.01;tx(P(i).name,30,M+30,yy+48,'#0f172a',600);tx(z?'settled up':(v>0?'gets back ':'owes ')+money(Math.abs(v)),28,W-M-30,yy+48,z?'#64748b':v>0?'#059669':'#dc2626',700,'right');yy+=76})}y+=t.members.length*76+58;
+ const sl=settle(t),sr=sl.length||1;need(sr*76+70);head('Settle up');box(sr*76+24);{let yy=y+12;if(sl.length)sl.forEach(z=>{tx(fit(P(z[0]).name+'  →  '+P(z[1]).name,30,600),30,M+30,yy+48,'#0f172a',600);tx(money(z[2]),30,W-M-30,yy+48,'#4f46e5',700,'right');yy+=76});else tx('Everyone is settled up 🎉',30,M+30,yy+48,'#059669',600)}y+=sr*76+58;
+ need(260);head('Expenses');
+ [...t.exp].sort((a,b)=>b.date.localeCompare(a.date)).forEach(e=>{const s=shares(e),L=e.pay?[]:wrap('Split '+MODES[e.mode].toLowerCase()+': '+Object.keys(s).map(k=>P(k).name+' '+money(s[k])).join(' · '),24,W-2*M-60),hh=112+L.length*34;
+  need(hh+20);box(hh);tx(e.carry?'🔁 Carry-over':e.adv?'💰 Advance':e.pay?'✅ Payment':catI(e.cat)+' '+fit(e.title,32,560),32,M+30,y+54,'#0f172a',700);tx(money(e.amt),32,W-M-30,y+54,e.pay?'#059669':'#0f172a',700,'right');
+  tx((e.payers?Object.keys(e.payers).map(k=>P(k).name+' '+money(e.payers[k]*(e.rate||1))).join(' + '):P(e.paid).name)+' paid'+(e.pay?' '+P(Object.keys(e.parts)[0]).name:'')+' · '+e.date+(e.ocur&&e.ocur!==t.cur?' · '+money(e.oamt,e.ocur)+' @ '+e.rate:''),24,M+30,y+92,'#64748b');
+  L.forEach((l,i)=>tx(l,24,M+30,y+130+i*34,'#475569'));y+=hh+20});
+ tx('Made with TripSplit',22,W/2,y+34,'#94a3b8',600,'center');return y+80}
+function share(){const t=T();if(!t.exp.length){toast('Add an expense first');return}
+ const H=paint(document.createElement('canvas'),t),cv=document.createElement('canvas');paint(cv,t,H);
+ cv.toBlob(b=>{window.SB=b;sheet(`<h3>Share trip summary</h3><p class="note">Totals, categories, balances, payments and every split in one card.</p><img src="${cv.toDataURL('image/png')}" style="width:100%;border-radius:14px;box-shadow:var(--sh);margin-top:10px"><div class="acts"><button class="btn ghost" onclick="shareT()">Text</button><button class="btn ghost" onclick="shareCSV()">CSV</button><button class="btn ghost" onclick="sharePDF()">PDF</button><button class="btn" onclick="shareImg()">Image</button></div><p class="note">If sharing is blocked, press and hold the image to save it.</p>`)})}
+async function shareI(){const t=T(),f=new File([SB],t.name.replace(/\W+/g,'-')+'-summary.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:t.name});return}}catch(e){if(e.name==='AbortError')return}toast('Press and hold the image to save it')}
+async function shareT(){const s=sumText();try{if(navigator.share){await navigator.share({title:T().name,text:s});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(s);toast('Summary copied')}catch(e){toast('Copy is not available here')}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+theme();render();cloudInit();shPull();ghPull();addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){ghPull();shPull()}});setInterval(()=>{ghPull();shPull()},45000);
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
